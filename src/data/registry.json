@@ -281,5 +281,17 @@
     "timestamp": "전체",
     "status": "COMPLETED",
     "childPageIds": []
+  },
+  {
+    "id": "page-career-path-design",
+    "title": "진로경로 설계! (이번에 한거)",
+    "slug": "career-path-design",
+    "parentId": null,
+    "icon": "",
+    "order": 8,
+    "category": "진로경로 설계",
+    "timestamp": "방금 전",
+    "status": "COMPLETED",
+    "childPageIds": []
   }
 ]

@@ -11,6 +11,7 @@ import careerActivitiesData from '../../data/pages/career-activities.json';
 import readingFootprintData from '../../data/pages/reading-footprint.json';
 import portfolioData from '../../data/pages/portfolio.json';
 import archiveData from '../../data/pages/archive.json';
+import careerPathDesignData from '../../data/pages/career-path-design.json';
 
 import type { PageItem, PageRegistryItem } from '../../types/page';
 import type { ContentManifest } from '../../types/manifest';
@@ -41,6 +42,7 @@ class ContentRepository {
       readingFootprintData as unknown as PageItem,
       portfolioData as unknown as PageItem,
       archiveData as unknown as PageItem,
+      careerPathDesignData as unknown as PageItem,
     ];
 
     pagesToRegister.forEach((p) => this.registerPage(p));

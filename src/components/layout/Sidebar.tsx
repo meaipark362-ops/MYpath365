@@ -100,6 +100,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       rootSlug: 'archive',
       items: [],
     },
+    {
+      key: 'CAREER_PATH_DESIGN',
+      label: '진로경로 설계! (이번에 한거)',
+      rootSlug: 'career-path-design',
+      items: [],
+    },
   ];
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
