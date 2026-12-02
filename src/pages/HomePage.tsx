@@ -69,9 +69,7 @@ export const HomePage: React.FC = () => {
           <h1 className={styles.heroTitle}>
             장민겸.
             <span className={styles.heroSubtitle}>
-              하드웨어의 물리적 한계 위에서
-              <br />
-              실시간성과 인공지능을 설계하다.
+              죄송합니 ㅠㅠ 일이 많아서 너무 바빠가지고한번 싹 수정해야하는데 못하고있어요 ㅠㅠ
             </span>
           </h1>
           <p className={styles.heroLead}>
