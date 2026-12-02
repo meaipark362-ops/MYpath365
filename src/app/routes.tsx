@@ -4,6 +4,7 @@ import { ContentPage } from '../pages/ContentPage';
 import { SearchPage } from '../pages/SearchPage';
 import { SettingsPage } from '../pages/SettingsPage';
 import { FavoritesPage } from '../pages/FavoritesPage';
+import { FilesPage } from '../pages/FilesPage';
 
 export const routes: RouteDefinition[] = [
   {
@@ -21,6 +22,10 @@ export const routes: RouteDefinition[] = [
   {
     pattern: '/favorites',
     component: FavoritesPage,
+  },
+  {
+    pattern: '/page/files-here',
+    component: FilesPage,
   },
   {
     pattern: '/page/:slug',

@@ -101,6 +101,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [],
     },
     {
+      key: 'FILES_HERE',
+      label: '파일들 여기있어용!',
+      rootSlug: 'files-here',
+      items: [],
+    },
+    {
       key: 'CAREER_PATH_DESIGN',
       label: '진로경로 설계! (이번에 한거)',
       rootSlug: 'career-path-design',
