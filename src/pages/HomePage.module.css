@@ -721,3 +721,133 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+.homeEditToolbar {
+  position: sticky;
+  top: 64px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-radius: 980px;
+  background: rgba(20, 20, 23, 0.92);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.homeEditToolbarLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-secondary, #D2D2D7);
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-red-bright, #FF2919);
+  box-shadow: 0 0 8px rgba(255, 41, 25, 0.8);
+}
+
+.editGroupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editGroupTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary, #F5F5F7);
+}
+
+.toggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text-secondary, #D2D2D7);
+  cursor: pointer;
+}
+
+.toggleLabel input {
+  accent-color: #FF1717;
+}
+
+.editRow2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.editRow3 {
+  display: grid;
+  grid-template-columns: 100px 1fr 1fr;
+  gap: 12px;
+}
+
+.subCardEdit {
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.subCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted, #98989D);
+}
+
+.smallDeleteBtn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 23, 23, 0.4);
+  background: rgba(255, 23, 23, 0.1);
+  color: #FF8080;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.smallDeleteBtn:hover {
+  background: rgba(255, 23, 23, 0.25);
+  color: #FFFFFF;
+}
+
+.smallAddBtn {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 980px;
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  background: transparent;
+  color: var(--text-secondary, #D2D2D7);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.smallAddBtn:hover {
+  border-color: var(--color-red, #FF1717);
+  color: #FFFFFF;
+}
+
+@media (max-width: 720px) {
+  .editRow2,
+  .editRow3 {
+    grid-template-columns: 1fr;
+  }
+}
