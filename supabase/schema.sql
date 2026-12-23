@@ -33,7 +33,11 @@ create trigger on_pages_updated
   for each row
   execute function public.handle_updated_at();
 
--- 3. Row Level Security (RLS) 활성화 — "읽기는 모두 허용, 쓰기는 인증된 나만 허용"
+-- 3. 테이블 접근 권한 부여 (새 Supabase 프로젝트 기본 권한 대응)
+grant select on table public.pages to anon;
+grant select, insert, update, delete on table public.pages to authenticated;
+
+-- 4. Row Level Security (RLS) 활성화 — "읽기는 모두 허용, 쓰기는 인증된 나만 허용"
 alter table public.pages enable row level security;
 
 -- 누구나 페이지 조회 가능
