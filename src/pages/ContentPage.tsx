@@ -318,7 +318,7 @@ export const ContentPage: React.FC<ContentPageProps> = ({ params }) => {
                       width: '100%',
                       height: '860px',
                       border: 'none',
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: '#0C0C0E',
                       display: 'block',
                     }}
                   />
