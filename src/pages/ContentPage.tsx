@@ -41,24 +41,32 @@ export const ContentPage: React.FC<ContentPageProps> = ({ params }) => {
       .getPageBySlug(slug)
       .then(async (foundPage) => {
         if (!isMounted) return;
-        if (!foundPage) {
+        let targetPage = foundPage;
+
+        // If not in local registry (e.g. newly created cloud page), try Supabase directly
+        if (!targetPage) {
+          targetPage = await fetchCloudPageBySlug(slug, true);
+          if (!isMounted) return;
+        }
+
+        if (!targetPage) {
           setError(true);
           setLoading(false);
           return;
         }
 
-        setPage(foundPage);
+        setPage(targetPage);
         setLoading(false);
 
         // Record page visit in store
-        userStore.getState().recordPageVisit(foundPage.id);
+        userStore.getState().recordPageVisit(targetPage.id);
 
         // Fetch breadcrumbs
-        const bc = await contentService.getPageBreadcrumbs(foundPage.id);
+        const bc = await contentService.getPageBreadcrumbs(targetPage.id);
         if (isMounted) setBreadcrumbs(bc);
 
         // Fetch child pages
-        const children = await contentService.getChildPages(foundPage.id);
+        const children = await contentService.getChildPages(targetPage.id);
         if (isMounted) setChildPages(children);
 
         // Fetch latest cloud version from Supabase (if configured)

@@ -1,9 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useRouter } from '../../app/router';
 import type { NavigationNode } from '../../types/navigation';
+import type { PageItem } from '../../types/page';
 import { uiStore } from '../../stores/uiStore';
 import { useUserStore } from '../../stores/userStore';
 import { authStore, useAuthStore } from '../../stores/authStore';
+import {
+  fetchAllCloudPages,
+  saveCloudPage,
+  subscribeCloudPagesChanged,
+} from '../../services/content/supabaseContentService';
 import styles from './Sidebar.module.css';
 
 export interface SidebarProps {
@@ -34,9 +40,57 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onClose,
   className = '',
 }) => {
-  const { path } = useRouter();
+  const { path, navigate } = useRouter();
   const favorites = useUserStore((s) => s.favorites);
   const isAdmin = useAuthStore((s) => s.isAdmin);
+  const [cloudPages, setCloudPages] = useState<PageItem[]>([]);
+  const [isNewDocOpen, setIsNewDocOpen] = useState<boolean>(false);
+  const [newDocTitle, setNewDocTitle] = useState<string>('');
+  const [newDocParent, setNewDocParent] = useState<string>('teacher-root');
+  const [isCreating, setIsCreating] = useState<boolean>(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      fetchAllCloudPages().then((pages) => {
+        if (active) setCloudPages(pages);
+      });
+    };
+    load();
+    const unsub = subscribeCloudPagesChanged(load);
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
+  const staticSlugs = new Set<string>([
+    'home',
+    'career-classes',
+    'career-info',
+    'career-activities',
+    'reading-footprint',
+    'portfolio',
+    'archive',
+    'files-here',
+    'career-path-design',
+    ...navigationTree.map((n) => n.slug),
+  ]);
+
+  const customNodes: NavigationNode[] = cloudPages
+    .filter((p) => !staticSlugs.has(p.slug))
+    .map((p) => ({
+      id: p.id,
+      title: p.title,
+      slug: p.slug,
+      parentId: p.parentId ?? null,
+      order: p.order ?? 99,
+      depth: p.parentId ? 1 : 0,
+      children: [],
+    }));
+
+  const mergedTree: NavigationNode[] = [...navigationTree, ...customNodes];
 
   const groups: SidebarGroup[] = [
     {
@@ -49,7 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       key: '01',
       label: '01. 진로수업',
       rootSlug: 'career-classes',
-      items: navigationTree.filter(
+      items: mergedTree.filter(
         (n) => n.parentId === 'cat-career-classes' || n.slug.includes('class') || n.slug.includes('aptitude')
       ).filter((n) => n.slug !== 'career-classes'),
     },
@@ -57,7 +111,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       key: '02',
       label: '02. 진로정보',
       rootSlug: 'career-info',
-      items: navigationTree.filter(
+      items: mergedTree.filter(
         (n) =>
           n.parentId === 'cat-career-info' ||
           n.slug.includes('job') ||
@@ -70,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       key: '03',
       label: '03. 진로활동',
       rootSlug: 'career-activities',
-      items: navigationTree.filter(
+      items: mergedTree.filter(
         (n) =>
           n.parentId === 'cat-career-activities' ||
           n.slug.includes('project') ||
@@ -83,7 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       key: '04',
       label: '04. 독서발자국',
       rootSlug: 'reading-footprint',
-      items: navigationTree.filter(
+      items: mergedTree.filter(
         (n) =>
           n.parentId === 'cat-reading-footprint' ||
           n.slug.includes('book') ||
@@ -114,6 +168,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       rootSlug: 'career-path-design',
       items: [],
     },
+    ...customNodes
+      .filter((n) => !n.parentId || n.parentId === 'teacher-root')
+      .map((n) => ({
+        key: `CUSTOM-${n.slug}`,
+        label: n.title,
+        rootSlug: n.slug,
+        items: [],
+      })),
   ];
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
@@ -159,6 +221,75 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ...prev,
       [key]: !prev[key],
     }));
+  };
+
+  const handleCreateDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanTitle = newDocTitle.trim();
+    if (!cleanTitle) return;
+
+    setIsCreating(true);
+    setCreateError(null);
+
+    const slug = `doc-${Date.now()}`;
+    const parentId = newDocParent === 'teacher-root' ? null : newDocParent;
+    const nowIso = new Date().toISOString();
+
+    const newPage: PageItem = {
+      id: `page-${slug}`,
+      title: cleanTitle,
+      slug,
+      parentId,
+      icon: '',
+      coverImage: null,
+      order: 100 + customNodes.length,
+      metadata: {
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        author: '장민겸',
+        tags: ['새 문서'],
+        readingTimeMinutes: 1,
+        isUnconfirmedMigration: false,
+      },
+      blocks: [
+        {
+          id: `${slug}-p1`,
+          type: 'paragraph',
+          hasChildren: false,
+          richText: [
+            {
+              type: 'text',
+              plainText: '여기에 내용을 작성하세요. 오른쪽 위 편집 버튼을 눌러 수정할 수 있습니다.',
+              annotations: {
+                bold: false,
+                italic: false,
+                strikethrough: false,
+                underline: false,
+                code: false,
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const result = await saveCloudPage(newPage);
+    setIsCreating(false);
+
+    if (!result.ok || !result.page) {
+      setCreateError(result.error || '새 문서를 생성하지 못했습니다.');
+      return;
+    }
+
+    setNewDocTitle('');
+    setIsNewDocOpen(false);
+    setIsTeacherSectionOpen(true);
+    if (parentId === 'cat-career-classes') setExpandedKeys((p) => ({ ...p, '01': true }));
+    if (parentId === 'cat-career-info') setExpandedKeys((p) => ({ ...p, '02': true }));
+    if (parentId === 'cat-career-activities') setExpandedKeys((p) => ({ ...p, '03': true }));
+    if (parentId === 'cat-reading-footprint') setExpandedKeys((p) => ({ ...p, '04': true }));
+    navigate(`/page/${slug}`);
+    handleItemClick();
   };
 
   const pinnedNodes = navigationTree.filter(
@@ -229,7 +360,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* Primary Layered Navigation: 홈 / 학교선생님용 */}
-        <div className={styles.sectionLabel}>탐색 메뉴</div>
+        <div className={styles.sectionHeaderRow}>
+          <div className={styles.sectionLabel}>탐색 메뉴</div>
+          {isAdmin && (
+            <button
+              type="button"
+              className={styles.newDocTrigger}
+              onClick={() => {
+                setCreateError(null);
+                setIsNewDocOpen(true);
+              }}
+              title="새 문서 추가"
+            >
+              + 새 문서
+            </button>
+          )}
+        </div>
         <div className={styles.groupList}>
           {/* 1. 홈 */}
           <div className={styles.groupBlock}>
@@ -381,6 +527,70 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </svg>
         </button>
       </div>
+
+      {/* New Document Modal (Admin Only) */}
+      {isNewDocOpen && (
+        <div
+          className={styles.newDocOverlay}
+          onClick={() => setIsNewDocOpen(false)}
+          role="presentation"
+        >
+          <div
+            className={styles.newDocModal}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="새 문서 만들기"
+          >
+            <h3 className={styles.newDocTitle}>새 문서 만들기</h3>
+            <form onSubmit={handleCreateDocument} className={styles.newDocForm}>
+              {createError && <div className={styles.newDocError}>{createError}</div>}
+              <label className={styles.newDocField}>
+                <span>문서 제목</span>
+                <input
+                  type="text"
+                  className={styles.newDocInput}
+                  placeholder="예: 2학년 프로젝트 기록"
+                  value={newDocTitle}
+                  onChange={(e) => setNewDocTitle(e.target.value)}
+                  autoFocus
+                  required
+                />
+              </label>
+              <label className={styles.newDocField}>
+                <span>추가할 위치</span>
+                <select
+                  className={styles.newDocInput}
+                  value={newDocParent}
+                  onChange={(e) => setNewDocParent(e.target.value)}
+                >
+                  <option value="teacher-root">학교선생님용 (바로 아래)</option>
+                  <option value="cat-career-classes">01. 진로수업 하위</option>
+                  <option value="cat-career-info">02. 진로정보 하위</option>
+                  <option value="cat-career-activities">03. 진로활동 하위</option>
+                  <option value="cat-reading-footprint">04. 독서발자국 하위</option>
+                </select>
+              </label>
+              <div className={styles.newDocActions}>
+                <button
+                  type="button"
+                  className={styles.newDocCancelBtn}
+                  onClick={() => setIsNewDocOpen(false)}
+                >
+                  취소
+                </button>
+                <button
+                  type="submit"
+                  className={styles.newDocSubmitBtn}
+                  disabled={isCreating}
+                >
+                  {isCreating ? '생성 중...' : '문서 만들기'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </aside>
   );
 };

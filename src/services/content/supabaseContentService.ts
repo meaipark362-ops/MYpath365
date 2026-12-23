@@ -18,6 +18,64 @@ interface CloudPageRow {
 const fetchedSlugsCache = new Map<string, number>();
 const CACHE_TTL_MS = 10_000;
 
+type CloudChangeListener = () => void;
+const cloudChangeListeners = new Set<CloudChangeListener>();
+
+export function subscribeCloudPagesChanged(listener: CloudChangeListener): () => void {
+  cloudChangeListeners.add(listener);
+  return () => {
+    cloudChangeListeners.delete(listener);
+  };
+}
+
+export function notifyCloudPagesChanged(): void {
+  cloudChangeListeners.forEach((fn) => fn());
+}
+
+export async function fetchAllCloudPages(): Promise<PageItem[]> {
+  const client = getSupabaseClient();
+  if (!client) return [];
+
+  try {
+    const { data, error } = await client
+      .from('pages')
+      .select('*')
+      .order('page_order', { ascending: true })
+      .returns<CloudPageRow[]>();
+
+    if (error || !Array.isArray(data)) {
+      return [];
+    }
+
+    const pages: PageItem[] = data.map((row) => {
+      const base = contentRepository.getPageBySlug(row.slug);
+      const merged: PageItem = {
+        id: row.id || base?.id || `page-${row.slug}`,
+        title: row.title || base?.title || row.slug,
+        slug: row.slug,
+        parentId: row.parent_id ?? base?.parentId ?? null,
+        icon: row.icon ?? base?.icon ?? '',
+        coverImage: base?.coverImage ?? null,
+        order: row.page_order ?? base?.order ?? 99,
+        metadata: {
+          ...(base?.metadata || {}),
+          ...((row.metadata as PageItem['metadata']) || {}),
+          updatedAt: row.updated_at || new Date().toISOString(),
+          isUnconfirmedMigration: false,
+        },
+        blocks: Array.isArray(row.blocks) ? row.blocks : base?.blocks || [],
+      };
+      contentRepository.registerPage(merged);
+      fetchedSlugsCache.set(row.slug, Date.now());
+      return merged;
+    });
+
+    return pages;
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchCloudPageBySlug(
   slug: string,
   forceRefresh = false
@@ -111,6 +169,7 @@ export async function saveCloudPage(
 
     contentRepository.registerPage(updatedPage);
     fetchedSlugsCache.set(updatedPage.slug, Date.now());
+    notifyCloudPagesChanged();
     return { ok: true, page: updatedPage };
   } catch (err) {
     return {
