@@ -3,6 +3,7 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { TableOfContents } from './TableOfContents';
 import { SearchModal } from '../../features/search/SearchModal';
+import { AdminLoginModal } from '../../features/auth/AdminLoginModal';
 import { ProgressBar } from '../../features/progress/ProgressBar';
 import { uiStore } from '../../stores/uiStore';
 import { useRouter } from '../../app/router';
@@ -132,6 +133,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           onSelectResult={handleSelectSearchResult}
         />
       )}
+
+      {/* Admin Auth Modal */}
+      <AdminLoginModal />
     </div>
   );
 };

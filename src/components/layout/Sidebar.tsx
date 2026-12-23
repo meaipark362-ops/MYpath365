@@ -3,6 +3,7 @@ import { Link, useRouter } from '../../app/router';
 import type { NavigationNode } from '../../types/navigation';
 import { uiStore } from '../../stores/uiStore';
 import { useUserStore } from '../../stores/userStore';
+import { authStore, useAuthStore } from '../../stores/authStore';
 import styles from './Sidebar.module.css';
 
 export interface SidebarProps {
@@ -35,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { path } = useRouter();
   const favorites = useUserStore((s) => s.favorites);
+  const isAdmin = useAuthStore((s) => s.isAdmin);
 
   const groups: SidebarGroup[] = [
     {
@@ -307,6 +309,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
         </Link>
+        <button
+          type="button"
+          className={styles.dockIconBtn}
+          onClick={() => authStore.getState().openAuthModal()}
+          title={isAdmin ? '관리자 편집 모드 (인증됨)' : '관리자 로그인'}
+          style={isAdmin ? { color: 'var(--color-red-bright, #FF2919)' } : undefined}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            {isAdmin ? (
+              <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+            ) : (
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            )}
+          </svg>
+        </button>
       </div>
     </aside>
   );

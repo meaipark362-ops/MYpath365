@@ -3,9 +3,12 @@ import { AppLayout } from '../components/layout/AppLayout';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
 import { Link } from '../app/router';
 import { FavoriteButton } from '../features/favorites/FavoriteButton';
+import { PageEditor } from '../features/editor/PageEditor';
 import { ContentRenderer } from '../components/content/ContentRenderer';
 import { ContentService } from '../services/content/contentService';
+import { fetchCloudPageBySlug } from '../services/content/supabaseContentService';
 import { userStore } from '../stores/userStore';
+import { useAuthStore } from '../stores/authStore';
 import { Button, EmptyState, Skeleton } from '../components/ui';
 import type { PageItem, PageRegistryItem } from '../types/page';
 import type { BreadcrumbItem } from '../types/navigation';
@@ -19,7 +22,10 @@ export interface ContentPageProps {
 
 export const ContentPage: React.FC<ContentPageProps> = ({ params }) => {
   const slug = params.slug;
+  const isAdmin = useAuthStore((s) => s.isAdmin);
   const [page, setPage] = useState<PageItem | null>(null);
+  const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [saveToast, setSaveToast] = useState<string | null>(null);
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbItem[]>([]);
   const [childPages, setChildPages] = useState<PageRegistryItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -29,6 +35,7 @@ export const ContentPage: React.FC<ContentPageProps> = ({ params }) => {
     let isMounted = true;
     setLoading(true);
     setError(false);
+    setIsEditing(false);
 
     contentService
       .getPageBySlug(slug)
@@ -53,6 +60,12 @@ export const ContentPage: React.FC<ContentPageProps> = ({ params }) => {
         // Fetch child pages
         const children = await contentService.getChildPages(foundPage.id);
         if (isMounted) setChildPages(children);
+
+        // Fetch latest cloud version from Supabase (if configured)
+        const cloudPage = await fetchCloudPageBySlug(slug);
+        if (isMounted && cloudPage) {
+          setPage(cloudPage);
+        }
       })
       .catch(() => {
         if (isMounted) {
@@ -129,8 +142,35 @@ export const ContentPage: React.FC<ContentPageProps> = ({ params }) => {
             <div className={styles.titleArea}>
               <h1 className={styles.pageTitle}>{page.title}</h1>
             </div>
-            <FavoriteButton pageId={page.id} showLabel={true} />
+            <div className={styles.actionsArea}>
+              {isAdmin && !isEditing && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setIsEditing(true)}
+                >
+                  편집
+                </Button>
+              )}
+              <FavoriteButton pageId={page.id} showLabel={true} />
+            </div>
           </div>
+
+          {saveToast && (
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: '10px',
+                background: 'rgba(52, 211, 153, 0.12)',
+                border: '1px solid rgba(52, 211, 153, 0.4)',
+                color: '#A7F3D0',
+                fontSize: '14px',
+                fontWeight: 500,
+              }}
+            >
+              {saveToast}
+            </div>
+          )}
 
           <div className={styles.metaRow}>
             {page.metadata?.readingTimeMinutes && (
@@ -159,10 +199,23 @@ export const ContentPage: React.FC<ContentPageProps> = ({ params }) => {
           </aside>
         )}
 
-        {/* Core Content Engine AST Renderer */}
-        <div className={styles.contentBody}>
-          <ContentRenderer blocks={page.blocks} />
-        </div>
+        {/* Core Content Engine AST Renderer or Notion-style Block Editor */}
+        {isEditing && isAdmin ? (
+          <PageEditor
+            page={page}
+            onSaveSuccess={(updated) => {
+              setPage(updated);
+              setIsEditing(false);
+              setSaveToast('Supabase에 저장되어 즉시 반영되었습니다.');
+              setTimeout(() => setSaveToast(null), 3500);
+            }}
+            onCancel={() => setIsEditing(false)}
+          />
+        ) : (
+          <div className={styles.contentBody}>
+            <ContentRenderer blocks={page.blocks} />
+          </div>
+        )}
 
         {/* Child Pages Navigation */}
         {childPages.length > 0 && (
