@@ -597,3 +597,127 @@
   font-family: var(--font-mono, monospace);
   color: var(--text-muted, #98989D);
 }
+
+/* Home Inline Admin Editor */
+.heroTopRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.heroTopRow .eyebrow {
+  margin-bottom: 0;
+}
+
+.homeEditBtn {
+  padding: 6px 16px;
+  border-radius: 980px;
+  border: 1px solid rgba(255, 23, 23, 0.45);
+  background: rgba(255, 23, 23, 0.14);
+  color: var(--color-red-bright, #FF2919);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.homeEditBtn:hover {
+  background: var(--color-red, #FF1717);
+  color: #FFFFFF;
+}
+
+.saveNotice {
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #A7F3D0;
+  font-size: 14px;
+}
+
+.saveError {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(255, 23, 23, 0.12);
+  border: 1px solid rgba(255, 23, 23, 0.45);
+  color: #FF8080;
+  font-size: 14px;
+}
+
+.homeEditForm {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--bg-surface, #141417);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.editField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary, #D2D2D7);
+}
+
+.editField input,
+.editField textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-secondary, #0C0C0E);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-primary, #F5F5F7);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  outline: none;
+  resize: vertical;
+}
+
+.editField input:focus,
+.editField textarea:focus {
+  border-color: var(--color-red, #FF1717);
+}
+
+.editActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.editCancelBtn {
+  padding: 9px 18px;
+  border-radius: 980px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: var(--text-secondary, #D2D2D7);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.editSaveBtn {
+  padding: 9px 22px;
+  border-radius: 980px;
+  border: none;
+  background: var(--color-red, #FF1717);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editSaveBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

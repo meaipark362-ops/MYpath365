@@ -67,6 +67,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const staticSlugs = new Set<string>([
     'home',
+    'home-ui',
     'career-classes',
     'career-info',
     'career-activities',

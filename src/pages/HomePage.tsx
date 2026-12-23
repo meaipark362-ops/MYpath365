@@ -1,8 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppLayout } from '../components/layout/AppLayout';
 import { Link, getBasePath } from '../app/router';
 import { uiStore } from '../stores/uiStore';
+import { useAuthStore } from '../stores/authStore';
+import {
+  fetchCloudPageBySlug,
+  saveCloudPage,
+} from '../services/content/supabaseContentService';
+import type { PageItem } from '../types/page';
 import styles from './HomePage.module.css';
+
+interface HomeContentConfig {
+  eyebrow: string;
+  heroName: string;
+  heroSubtitle: string;
+  heroLead: string;
+  noticeText: string;
+  teacherBtnText: string;
+  modalHeading: string;
+  modalDescription: string;
+}
+
+const DEFAULT_HOME_CONFIG: HomeContentConfig = {
+  eyebrow: 'EMBEDDED & AI SYSTEMS PORTFOLIO',
+  heroName: '장민겸.',
+  heroSubtitle: '죄송합니 ㅠㅠ 일이 많아서 너무 바빠가지고한번 싹 수정해야하는데 못하고있어요 ㅠㅠ',
+  heroLead:
+    '임베디드 소프트웨어, 컴퓨터 구조, MCU 및 RTOS 제어 역량을 체계적으로 축적하고 실제 하드웨어 프로토타입으로 증명하는 엔지니어링 워크스페이스입니다.',
+  noticeText: '현재 수정중인 페이지입니다 기록에는 허구가 많습니다. 추후 수정할 예정입니다',
+  teacherBtnText: '저희 학교 선생님이시면 이걸 찾으시는거겠죠?',
+  modalHeading: '환영 합니다.',
+  modalDescription:
+    '선생님을 위해 준비된 제출 서류 및 활동 정리 파일입니다.\n아래 버튼을 눌러 파일을 바로 다운로드받으실 수 있습니다.',
+};
 
 interface DomainTile {
   index: string;
@@ -51,10 +81,78 @@ const DOMAIN_TILES: DomainTile[] = [
 ];
 
 export const HomePage: React.FC = () => {
+  const isAdmin = useAuthStore((s) => s.isAdmin);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [homeConfig, setHomeConfig] = useState<HomeContentConfig>(DEFAULT_HOME_CONFIG);
+  const [isEditingHome, setIsEditingHome] = useState(false);
+  const [draftConfig, setDraftConfig] = useState<HomeContentConfig>(DEFAULT_HOME_CONFIG);
+  const [isSavingHome, setIsSavingHome] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchCloudPageBySlug('home-ui').then((cloud) => {
+      if (!mounted || !cloud) return;
+      const custom = (cloud.metadata as { homeConfig?: Partial<HomeContentConfig> } | undefined)?.homeConfig;
+      if (custom) {
+        const merged = { ...DEFAULT_HOME_CONFIG, ...custom };
+        setHomeConfig(merged);
+        setDraftConfig(merged);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleOpenSearch = () => {
     uiStore.getState().openSearchModal();
+  };
+
+  const handleStartEditHome = () => {
+    setDraftConfig(homeConfig);
+    setSaveError(null);
+    setIsEditingHome(true);
+  };
+
+  const handleSaveHome = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingHome(true);
+    setSaveError(null);
+
+    const nowIso = new Date().toISOString();
+    const payloadPage: PageItem = {
+      id: 'page-home-ui',
+      title: 'HOME UI CONFIG',
+      slug: 'home-ui',
+      parentId: 'system-internal',
+      icon: '',
+      coverImage: null,
+      order: 999,
+      metadata: {
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        author: '장민겸',
+        tags: ['home-config'],
+        isUnconfirmedMigration: false,
+        homeConfig: draftConfig,
+      } as PageItem['metadata'],
+      blocks: [],
+    };
+
+    const res = await saveCloudPage(payloadPage);
+    setIsSavingHome(false);
+
+    if (!res.ok) {
+      setSaveError(res.error || '저장에 실패했습니다.');
+      return;
+    }
+
+    setHomeConfig(draftConfig);
+    setIsEditingHome(false);
+    setSaveNotice('홈 화면 내용이 Supabase에 저장되어 즉시 반영되었습니다.');
+    setTimeout(() => setSaveNotice(null), 3500);
   };
 
   const basePath = getBasePath();
@@ -65,42 +163,140 @@ export const HomePage: React.FC = () => {
       <div className={styles.page}>
         {/* 1. Apple.com/kr Style Hero Section */}
         <section className={styles.heroSection}>
-          <div className={styles.eyebrow}>EMBEDDED &amp; AI SYSTEMS PORTFOLIO</div>
-          <h1 className={styles.heroTitle}>
-            장민겸.
-            <span className={styles.heroSubtitle}>
-              죄송합니 ㅠㅠ 일이 많아서 너무 바빠가지고한번 싹 수정해야하는데 못하고있어요 ㅠㅠ
-            </span>
-          </h1>
-          <p className={styles.heroLead}>
-            임베디드 소프트웨어, 컴퓨터 구조, MCU 및 RTOS 제어 역량을 체계적으로 축적하고
-            실제 하드웨어 프로토타입으로 증명하는 엔지니어링 워크스페이스입니다.
-          </p>
-
-          <div className={styles.heroActions}>
-            <Link to="/page/portfolio" className={styles.pillButton}>
-              포트폴리오 살펴보기
-            </Link>
-            <button type="button" className={styles.textLinkAction} onClick={handleOpenSearch}>
-              <span>전체 기록 검색하기</span>
-              <span className={styles.chevron} aria-hidden="true">›</span>
-            </button>
+          <div className={styles.heroTopRow}>
+            <div className={styles.eyebrow}>{homeConfig.eyebrow}</div>
+            {isAdmin && !isEditingHome && (
+              <button
+                type="button"
+                className={styles.homeEditBtn}
+                onClick={handleStartEditHome}
+              >
+                홈 편집
+              </button>
+            )}
           </div>
 
-          {/* Under Construction Notice Banner */}
-          <div className={styles.noticeBanner}>
-            <div className={styles.noticeText}>
-              현재 수정중인 페이지입니다 기록에는 허구가 많습니다. 추후 수정할 예정입니다
-            </div>
-            <button
-              type="button"
-              className={styles.teacherLinkButton}
-              onClick={() => setIsModalOpen(true)}
-            >
-              <span>저희 학교 선생님이시면 이걸 찾으시는거겠죠?</span>
-              <span className={styles.teacherChevron} aria-hidden="true">›</span>
-            </button>
-          </div>
+          {saveNotice && <div className={styles.saveNotice}>{saveNotice}</div>}
+
+          {isEditingHome && isAdmin ? (
+            <form className={styles.homeEditForm} onSubmit={handleSaveHome}>
+              {saveError && <div className={styles.saveError}>{saveError}</div>}
+              <label className={styles.editField}>
+                <span>상단 영문 라벨</span>
+                <input
+                  type="text"
+                  value={draftConfig.eyebrow}
+                  onChange={(e) => setDraftConfig({ ...draftConfig, eyebrow: e.target.value })}
+                />
+              </label>
+              <label className={styles.editField}>
+                <span>이름 / 메인 제목</span>
+                <input
+                  type="text"
+                  value={draftConfig.heroName}
+                  onChange={(e) => setDraftConfig({ ...draftConfig, heroName: e.target.value })}
+                />
+              </label>
+              <label className={styles.editField}>
+                <span>부제 (큰 회색 문구)</span>
+                <textarea
+                  rows={2}
+                  value={draftConfig.heroSubtitle}
+                  onChange={(e) => setDraftConfig({ ...draftConfig, heroSubtitle: e.target.value })}
+                />
+              </label>
+              <label className={styles.editField}>
+                <span>소개 본문</span>
+                <textarea
+                  rows={2}
+                  value={draftConfig.heroLead}
+                  onChange={(e) => setDraftConfig({ ...draftConfig, heroLead: e.target.value })}
+                />
+              </label>
+              <label className={styles.editField}>
+                <span>안내 배너 문구</span>
+                <textarea
+                  rows={2}
+                  value={draftConfig.noticeText}
+                  onChange={(e) => setDraftConfig({ ...draftConfig, noticeText: e.target.value })}
+                />
+              </label>
+              <label className={styles.editField}>
+                <span>선생님 전용 버튼 문구</span>
+                <input
+                  type="text"
+                  value={draftConfig.teacherBtnText}
+                  onChange={(e) => setDraftConfig({ ...draftConfig, teacherBtnText: e.target.value })}
+                />
+              </label>
+              <label className={styles.editField}>
+                <span>환영 모달 제목</span>
+                <input
+                  type="text"
+                  value={draftConfig.modalHeading}
+                  onChange={(e) => setDraftConfig({ ...draftConfig, modalHeading: e.target.value })}
+                />
+              </label>
+              <label className={styles.editField}>
+                <span>환영 모달 설명</span>
+                <textarea
+                  rows={2}
+                  value={draftConfig.modalDescription}
+                  onChange={(e) => setDraftConfig({ ...draftConfig, modalDescription: e.target.value })}
+                />
+              </label>
+              <div className={styles.editActions}>
+                <button
+                  type="button"
+                  className={styles.editCancelBtn}
+                  onClick={() => setIsEditingHome(false)}
+                  disabled={isSavingHome}
+                >
+                  취소
+                </button>
+                <button
+                  type="submit"
+                  className={styles.editSaveBtn}
+                  disabled={isSavingHome}
+                >
+                  {isSavingHome ? '저장 중...' : '저장 (즉시 반영)'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <h1 className={styles.heroTitle}>
+                {homeConfig.heroName}
+                <span className={styles.heroSubtitle}>
+                  {homeConfig.heroSubtitle}
+                </span>
+              </h1>
+              <p className={styles.heroLead}>{homeConfig.heroLead}</p>
+
+              <div className={styles.heroActions}>
+                <Link to="/page/portfolio" className={styles.pillButton}>
+                  포트폴리오 살펴보기
+                </Link>
+                <button type="button" className={styles.textLinkAction} onClick={handleOpenSearch}>
+                  <span>전체 기록 검색하기</span>
+                  <span className={styles.chevron} aria-hidden="true">›</span>
+                </button>
+              </div>
+
+              {/* Under Construction Notice Banner */}
+              <div className={styles.noticeBanner}>
+                <div className={styles.noticeText}>{homeConfig.noticeText}</div>
+                <button
+                  type="button"
+                  className={styles.teacherLinkButton}
+                  onClick={() => setIsModalOpen(true)}
+                >
+                  <span>{homeConfig.teacherBtnText}</span>
+                  <span className={styles.teacherChevron} aria-hidden="true">›</span>
+                </button>
+              </div>
+            </>
+          )}
         </section>
 
         {/* 2. Core Engineering Pillars (3-Column Highlights) */}
@@ -216,12 +412,10 @@ export const HomePage: React.FC = () => {
 
               <div className={styles.modalContent}>
                 <div className={styles.rainbowHeading}>
-                  환영 합니다.
+                  {homeConfig.modalHeading}
                 </div>
-                <p className={styles.modalDescription}>
-                  선생님을 위해 준비된 제출 서류 및 활동 정리 파일입니다.
-                  <br />
-                  아래 버튼을 눌러 파일을 바로 다운로드받으실 수 있습니다.
+                <p className={styles.modalDescription} style={{ whiteSpace: 'pre-line' }}>
+                  {homeConfig.modalDescription}
                 </p>
 
                 <div className={styles.downloadSection}>
