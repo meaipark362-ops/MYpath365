@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AppLayout } from '../components/layout/AppLayout';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
-import { Link } from '../app/router';
+import { Link, getBasePath } from '../app/router';
 import { FavoriteButton } from '../features/favorites/FavoriteButton';
 import { PageEditor } from '../features/editor/PageEditor';
 import { ContentRenderer } from '../components/content/ContentRenderer';
@@ -222,6 +222,109 @@ export const ContentPage: React.FC<ContentPageProps> = ({ params }) => {
         ) : (
           <div className={styles.contentBody}>
             <ContentRenderer blocks={page.blocks} />
+
+            {/* Embedded Paper Draft Viewer for '현재 만들고있는 논문' */}
+            {(slug === 'doc-1798024857092' || page.title.includes('현재 만들고있는 논문')) && (() => {
+              const basePath = getBasePath();
+              const paperHtmlUrl = basePath
+                ? `${basePath}/downloads/paper/index.html`
+                : '/downloads/paper/index.html';
+              const paperZipUrl = basePath
+                ? `${basePath}/downloads/my-paper-draft.zip`
+                : '/downloads/my-paper-draft.zip';
+
+              return (
+                <section
+                  style={{
+                    marginTop: '48px',
+                    borderRadius: '16px',
+                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                    background: 'var(--bg-surface, #141417)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap',
+                      padding: '16px 20px',
+                      borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          letterSpacing: '0.08em',
+                          color: 'var(--color-red-bright, #FF2919)',
+                          marginBottom: '4px',
+                        }}
+                      >
+                        PAPER DRAFT · 첨부 문서
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '15px',
+                          fontWeight: 600,
+                          color: 'var(--text-primary, #F5F5F7)',
+                        }}
+                      >
+                        차세대 입력 패러다임 전환을 위한 보이스필드 기반 워크스페이스 시스템 설계 및 구현 (초본)
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <a
+                        href={paperHtmlUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          padding: '8px 14px',
+                          borderRadius: '980px',
+                          border: '1px solid rgba(255, 255, 255, 0.16)',
+                          background: 'var(--bg-elevated, #1D1D21)',
+                          color: '#F5F5F7',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        새 창으로 크게 보기
+                      </a>
+                      <a
+                        href={paperZipUrl}
+                        download="내꺼_논문_(초본임).zip"
+                        style={{
+                          padding: '8px 16px',
+                          borderRadius: '980px',
+                          background: 'var(--color-red, #FF1717)',
+                          color: '#FFFFFF',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        원본 파일 다운로드
+                      </a>
+                    </div>
+                  </div>
+                  <iframe
+                    src={paperHtmlUrl}
+                    title="논문 초본 뷰어"
+                    style={{
+                      width: '100%',
+                      height: '860px',
+                      border: 'none',
+                      backgroundColor: '#FFFFFF',
+                      display: 'block',
+                    }}
+                  />
+                </section>
+              );
+            })()}
           </div>
         )}
 

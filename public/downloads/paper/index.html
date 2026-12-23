@@ -1,0 +1,826 @@
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"/><title>차세대 입력 패러다임 전환을 위한 보이스필드 기반 워크스페이스 시스템 설계 및 구현 </title><style>
+/* cspell:disable-file */
+/* webkit printing magic: print all background colors */
+html {
+	-webkit-print-color-adjust: exact;
+}
+* {
+	box-sizing: border-box;
+	-webkit-print-color-adjust: exact;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+}
+@media only screen {
+	body {
+		margin: 2em auto;
+		max-width: 900px;
+		color: rgb(55, 53, 47);
+	}
+}
+
+body {
+	line-height: 1.5;
+	white-space: pre-wrap;
+}
+
+a,
+a.visited {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.pdf-relative-link-path {
+	font-size: 80%;
+	color: #444;
+}
+
+h1,
+h2,
+h3 {
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+	font-weight: 600;
+	margin-bottom: 0;
+}
+
+/* Override strong tags inside headings to maintain consistent weight */
+h1 strong,
+h2 strong,
+h3 strong {
+	font-weight: 600;
+}
+
+.page-title {
+	font-size: 2.5rem;
+	font-weight: 700;
+	margin-top: 0;
+	margin-bottom: 0.75em;
+}
+
+h1 {
+	font-size: 1.875rem;
+	margin-top: 1.875rem;
+}
+
+h2 {
+	font-size: 1.5rem;
+	margin-top: 1.5rem;
+}
+
+h3 {
+	font-size: 1.25rem;
+	margin-top: 1.25rem;
+}
+
+.source {
+	border: 1px solid #ddd;
+	border-radius: 3px;
+	padding: 1.5em;
+	word-break: break-all;
+}
+
+.callout {
+	border-radius: 10px;
+	padding: 1rem;
+	/* Paint a complete callout box on every PDF page fragment. */
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+/* For default-background callouts, render the border outline. */
+.callout.block-color-default_background {
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+figure {
+	margin: 1.25em 0;
+	page-break-inside: avoid;
+}
+
+/*
+ * Toggles and callouts hold arbitrary content, so they can easily be taller
+ * than a page. They must stay breakable: avoiding breaks inside them makes
+ * Chromium push the whole block onto the next page, which leaves the previous
+ * page mostly empty before every long toggle.
+ */
+details,
+aside {
+	margin: 1.25em 0;
+}
+
+/* Keep a toggle's title on the same page as the start of its content. */
+summary {
+	page-break-after: avoid;
+	break-after: avoid;
+}
+
+/*
+ * Toggle headings render as <h1/h2/h3 style="display:inline-block"> inside
+ * <summary>. Without this reset, the heading's margin-top pushes it below the
+ * ::marker (▼), so the triangle and the title appear on separate lines.
+ */
+summary h1,
+summary h2,
+summary h3,
+summary h4 {
+	margin-top: 0;
+}
+
+figcaption {
+	opacity: 0.5;
+	font-size: 85%;
+	margin-top: 0.5em;
+}
+
+mark {
+	background-color: transparent;
+}
+
+.indented {
+	padding-left: 1.5em;
+}
+
+hr {
+	background: transparent;
+	display: block;
+	width: 100%;
+	height: 1px;
+	visibility: visible;
+	border: none;
+	border-bottom: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+img {
+	max-width: 100%;
+}
+
+@media only print {
+	img {
+		max-height: 100vh;
+		object-fit: contain;
+	}
+
+	table.collection-content {
+		width: 100%;
+		table-layout: fixed;
+	}
+
+	table.collection-content th,
+	table.collection-content td {
+		overflow-wrap: anywhere;
+	}
+
+	table.collection-content td > .user,
+	table.collection-content td > time {
+		white-space: pre-wrap;
+	}
+}
+
+@page {
+	margin: 1in;
+}
+
+.collection-content-wrapper {
+	overflow-x: auto;
+}
+
+@media only print {
+	.collection-content-wrapper {
+		overflow-x: visible;
+	}
+}
+
+.collection-content {
+	font-size: 0.875rem;
+}
+
+.collection-content td {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.column-list {
+	display: flex;
+	gap: 46px;
+}
+
+.column {
+	min-width: 0;
+	overflow: hidden;
+}
+
+.column > *:first-child {
+	margin-top: 0;
+}
+
+.table_of_contents-item {
+	display: block;
+	font-size: 0.875rem;
+	line-height: 1.3;
+	padding-inline: 0.125rem;
+	padding-block: 0.375rem;
+}
+
+.table_of_contents-indent-1 {
+	margin-left: 1.5rem;
+}
+
+.table_of_contents-indent-2 {
+	margin-left: 3rem;
+}
+
+.table_of_contents-indent-3 {
+	margin-left: 4.5rem;
+}
+
+.table_of_contents-link {
+	text-decoration: none;
+	opacity: 0.7;
+	border-bottom: 1px solid rgba(55, 53, 47, 0.18);
+}
+
+table,
+th,
+td {
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+table {
+	border-collapse: collapse;
+	border-left: none;
+	border-right: none;
+}
+
+th,
+td {
+	font-weight: normal;
+	padding: 0.25em 0.5em;
+	line-height: 1.5;
+	min-height: 1.5em;
+	text-align: left;
+}
+
+th {
+	color: rgba(55, 53, 47, 0.6);
+}
+
+ol,
+ul {
+	margin: 0;
+	margin-block-start: 0.6em;
+	margin-block-end: 0.6em;
+}
+
+li > ol:first-child,
+li > ul:first-child {
+	margin-block-start: 0.6em;
+}
+
+ul > li {
+	list-style: disc;
+}
+
+ul.to-do-list {
+	padding-inline-start: 0;
+}
+
+ul.to-do-list > li {
+	list-style: none;
+}
+
+.to-do-children-checked {
+	text-decoration: line-through;
+	opacity: 0.375;
+}
+
+ul.toggle > li {
+	list-style: none;
+}
+
+ul {
+	padding-inline-start: 1.7em;
+}
+
+ul > li {
+	padding-left: 0.1em;
+}
+
+ol {
+	padding-inline-start: 1.6em;
+}
+
+ol.numbered-list.numbered-list-digits-2 {
+	padding-inline-start: 2em;
+}
+
+ol.numbered-list.numbered-list-digits-3plus {
+	padding-inline-start: 2.4em;
+}
+
+ol > li {
+	padding-left: 0.2em;
+}
+
+.mono ol {
+	padding-inline-start: 2em;
+}
+
+.mono ol > li {
+	text-indent: -0.4em;
+}
+
+.toggle {
+	padding-inline-start: 0em;
+	list-style-type: none;
+}
+
+/* Indent toggle children */
+.toggle > li > details {
+	padding-left: 1.7em;
+}
+
+.toggle > li > details > summary {
+	margin-left: -1.1em;
+}
+
+.selected-value {
+	display: inline-block;
+	padding: 0 0.5em;
+	background: rgba(206, 205, 202, 0.5);
+	border-radius: 3px;
+	margin-right: 0.5em;
+	margin-top: 0.3em;
+	margin-bottom: 0.3em;
+	white-space: nowrap;
+}
+
+.collection-title {
+	display: inline-block;
+	margin-right: 1em;
+}
+
+.page-description {
+	margin-bottom: 2em;
+}
+
+.simple-table {
+	margin-top: 1em;
+	font-size: 0.875rem;
+	empty-cells: show;
+}
+.simple-table td {
+	height: 29px;
+	min-width: 120px;
+}
+
+.simple-table th {
+	height: 29px;
+	min-width: 120px;
+}
+
+.simple-table-header-color {
+	background: rgb(247, 246, 243);
+	color: black;
+}
+.simple-table-header {
+	font-weight: 500;
+}
+
+time {
+	opacity: 0.5;
+}
+
+.icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	max-width: 1.2em;
+	max-height: 1.2em;
+	text-decoration: none;
+	vertical-align: text-bottom;
+	margin-right: 0.5em;
+}
+
+/*
+ * Render emoji icons using a ::before pseudo-element to keep the glyph
+ * out of the DOM textContent traversal. This avoids double-rendering icons
+ * in callouts and page titles.
+ * NOTE(slim/html-export-pseudo-icons): I can't tagref this because it will
+ * flag as a duplicate tag after codegen.
+ */
+.icon[data-emoji]::before {
+	content: attr(data-emoji);
+}
+
+img.icon {
+	border-radius: 3px;
+}
+
+.callout img.notion-static-icon {
+	width: 1em;
+	height: 1em;
+}
+
+.callout p {
+	margin: 0;
+}
+
+.callout h1,
+.callout h2,
+.callout h3 {
+	margin: 0 0 0.6rem;
+}
+
+.user-icon {
+	width: 1.5em;
+	height: 1.5em;
+	border-radius: 100%;
+	margin-right: 0.5rem;
+}
+
+.user-icon-inner {
+	font-size: 0.8em;
+}
+
+.text-icon {
+	border: 1px solid #000;
+	text-align: center;
+}
+
+.page-cover-image {
+	display: block;
+	object-fit: cover;
+	width: 100%;
+	max-height: 30vh;
+}
+
+.page-header-icon {
+	font-size: 3rem;
+	margin-bottom: 1rem;
+}
+
+.page-header-icon-with-cover {
+	margin-top: -0.72em;
+	margin-left: 0.07em;
+}
+
+.page-header-icon img {
+	border-radius: 3px;
+}
+
+.link-to-page {
+	margin: 1em 0;
+	padding: 0;
+	border: none;
+	font-weight: 500;
+}
+
+p > .user {
+	opacity: 0.5;
+}
+
+td > .user,
+td > time {
+	white-space: nowrap;
+}
+
+input[type="checkbox"] {
+	margin-right: 0.4em;
+	vertical-align: middle;
+}
+
+p {
+	margin-top: 0.5em;
+	margin-bottom: 0.5em;
+}
+
+.image {
+	border: none;
+	margin: 1.5em 0;
+	padding: 0;
+	border-radius: 0;
+	text-align: center;
+}
+
+.code,
+code {
+	background: rgba(135, 131, 120, 0.15);
+	border-radius: 3px;
+	padding: 0.2em 0.4em;
+	border-radius: 3px;
+	font-size: 85%;
+	tab-size: 2;
+}
+
+code {
+	color: #eb5757;
+}
+
+.code {
+	padding: 1.5em 1em;
+}
+
+.code-wrap {
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.code > code {
+	background: none;
+	padding: 0;
+	font-size: 100%;
+	color: inherit;
+}
+
+blockquote {
+	font-size: 1em;
+	margin: 1em 0;
+	padding-left: 1em;
+	border-left: 3px solid rgb(55, 53, 47);
+}
+
+blockquote.quote-large {
+	font-size: 1.25em;
+}
+
+.bookmark {
+	text-decoration: none;
+	max-height: 8em;
+	padding: 0;
+	display: flex;
+	width: 100%;
+	align-items: stretch;
+}
+
+a.bookmark {
+	max-height: none;
+	overflow: hidden;
+}
+
+.bookmark-title {
+	font-size: 0.85em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	height: 1.75em;
+	white-space: nowrap;
+}
+
+.bookmark-text {
+	display: flex;
+	flex-direction: column;
+}
+
+.bookmark-info {
+	flex: 4 1 180px;
+	min-width: 0;
+	padding: 12px 14px 14px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+.bookmark-image {
+	width: 33%;
+	flex: 1 1 180px;
+	min-width: 0;
+	/* Let the text set the card height, not the cover's intrinsic size. */
+	contain: size;
+	object-fit: cover;
+	border-radius: 1px;
+}
+
+.bookmark-description {
+	color: rgba(55, 53, 47, 0.6);
+	font-size: 0.75em;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	white-space: normal;
+	word-break: normal;
+	overflow-wrap: anywhere;
+}
+
+.bookmark-href {
+	font-size: 0.75em;
+	margin-top: 0.25em;
+}
+
+.bookmark-info > .bookmark-href {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tab {
+	margin: 1.25em 0;
+	padding-inline: 1rem;
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+.sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol"; }
+.code { font-family: "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace; }
+.serif { font-family: Lyon-Text, Georgia, ui-serif, serif; }
+.mono { font-family: iawriter-mono, Nitti, Menlo, Courier, monospace; }
+.pdf .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK JP'; }
+.pdf:lang(zh-CN) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK SC'; }
+.pdf:lang(zh-TW) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK TC'; }
+.pdf:lang(ko-KR) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK KR'; }
+.pdf .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK JP'; }
+.pdf:lang(zh-CN) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK SC'; }
+.pdf:lang(zh-TW) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK TC'; }
+.pdf:lang(ko-KR) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK KR'; }
+.pdf .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK JP'; }
+.pdf:lang(zh-CN) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK SC'; }
+.pdf:lang(zh-TW) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK TC'; }
+.pdf:lang(ko-KR) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK KR'; }
+.pdf .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK JP'; }
+.pdf:lang(zh-CN) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK SC'; }
+.pdf:lang(zh-TW) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK TC'; }
+.pdf:lang(ko-KR) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK KR'; }
+.highlight-default {
+	color: rgba(44, 44, 43, 1);
+}
+.highlight-gray {
+	color: rgba(125, 122, 117, 1);
+	fill: rgba(125, 122, 117, 1);
+}
+.highlight-brown {
+	color: rgba(159, 118, 90, 1);
+	fill: rgba(159, 118, 90, 1);
+}
+.highlight-orange {
+	color: rgba(210, 123, 45, 1);
+	fill: rgba(210, 123, 45, 1);
+}
+.highlight-yellow {
+	color: rgba(203, 148, 52, 1);
+	fill: rgba(203, 148, 52, 1);
+}
+.highlight-teal {
+	color: rgba(80, 148, 110, 1);
+	fill: rgba(80, 148, 110, 1);
+}
+.highlight-blue {
+	color: rgba(56, 125, 201, 1);
+	fill: rgba(56, 125, 201, 1);
+}
+.highlight-purple {
+	color: rgba(154, 107, 180, 1);
+	fill: rgba(154, 107, 180, 1);
+}
+.highlight-pink {
+	color: rgba(193, 76, 138, 1);
+	fill: rgba(193, 76, 138, 1);
+}
+.highlight-red {
+	color: rgba(207, 81, 72, 1);
+	fill: rgba(207, 81, 72, 1);
+}
+.highlight-default_background {
+	color: rgba(44, 44, 43, 1);
+}
+.highlight-gray_background {
+	background: rgba(42, 28, 0, 0.07);
+}
+.highlight-brown_background {
+	background: rgba(139, 46, 0, 0.086);
+}
+.highlight-orange_background {
+	background: rgba(224, 101, 1, 0.129);
+}
+.highlight-yellow_background {
+	background: rgba(211, 168, 0, 0.137);
+}
+.highlight-teal_background {
+	background: rgba(0, 100, 45, 0.09);
+}
+.highlight-blue_background {
+	background: rgba(0, 124, 215, 0.094);
+}
+.highlight-purple_background {
+	background: rgba(102, 0, 178, 0.078);
+}
+.highlight-pink_background {
+	background: rgba(197, 0, 93, 0.086);
+}
+.highlight-red_background {
+	background: rgba(223, 22, 0, 0.094);
+}
+.block-color-default {
+	color: inherit;
+	fill: inherit;
+}
+.block-color-gray {
+	color: rgba(125, 122, 117, 1);
+	fill: rgba(125, 122, 117, 1);
+}
+.block-color-brown {
+	color: rgba(159, 118, 90, 1);
+	fill: rgba(159, 118, 90, 1);
+}
+.block-color-orange {
+	color: rgba(210, 123, 45, 1);
+	fill: rgba(210, 123, 45, 1);
+}
+.block-color-yellow {
+	color: rgba(203, 148, 52, 1);
+	fill: rgba(203, 148, 52, 1);
+}
+.block-color-teal {
+	color: rgba(80, 148, 110, 1);
+	fill: rgba(80, 148, 110, 1);
+}
+.block-color-blue {
+	color: rgba(56, 125, 201, 1);
+	fill: rgba(56, 125, 201, 1);
+}
+.block-color-purple {
+	color: rgba(154, 107, 180, 1);
+	fill: rgba(154, 107, 180, 1);
+}
+.block-color-pink {
+	color: rgba(193, 76, 138, 1);
+	fill: rgba(193, 76, 138, 1);
+}
+.block-color-red {
+	color: rgba(207, 81, 72, 1);
+	fill: rgba(207, 81, 72, 1);
+}
+.block-color-default_background {
+	color: inherit;
+	fill: inherit;
+}
+.block-color-gray_background {
+	background: rgba(240, 239, 237, 1);
+}
+.block-color-brown_background {
+	background: rgba(245, 237, 233, 1);
+}
+.block-color-orange_background {
+	background: rgba(251, 235, 222, 1);
+}
+.block-color-yellow_background {
+	background: rgba(249, 243, 220, 1);
+}
+.block-color-teal_background {
+	background: rgba(232, 241, 236, 1);
+}
+.block-color-blue_background {
+	background: rgba(229, 242, 252, 1);
+}
+.block-color-purple_background {
+	background: rgba(243, 235, 249, 1);
+}
+.block-color-pink_background {
+	background: rgba(250, 233, 241, 1);
+}
+.block-color-red_background {
+	background: rgba(252, 233, 231, 1);
+}
+.select-value-color-default { background-color: rgba(42, 28, 0, 0.07); }
+.select-value-color-gray { background-color: rgba(28, 19, 1, 0.11); }
+.select-value-color-brown { background-color: rgba(127, 51, 0, 0.156); }
+.select-value-color-orange { background-color: rgba(196, 88, 0, 0.203); }
+.select-value-color-yellow { background-color: rgba(209, 156, 0, 0.282); }
+.select-value-color-green { background-color: rgba(0, 96, 38, 0.156); }
+.select-value-color-blue { background-color: rgba(0, 118, 217, 0.203); }
+.select-value-color-purple { background-color: rgba(92, 0, 163, 0.141); }
+.select-value-color-pink { background-color: rgba(183, 0, 78, 0.152); }
+.select-value-color-red { background-color: rgba(206, 24, 0, 0.164); }
+
+.checkbox {
+	display: inline-flex;
+	vertical-align: text-bottom;
+	width: 16;
+	height: 16;
+	background-size: 16px;
+	margin-left: 2px;
+	margin-right: 5px;
+}
+
+.checkbox-on {
+	background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%2358A9D7%22%2F%3E%0A%3Cpath%20d%3D%22M6.71429%2012.2852L14%204.9995L12.7143%203.71436L6.71429%209.71378L3.28571%206.2831L2%207.57092L6.71429%2012.2852Z%22%20fill%3D%22white%22%2F%3E%0A%3C%2Fsvg%3E");
+}
+
+.checkbox-off {
+	background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20x%3D%220.75%22%20y%3D%220.75%22%20width%3D%2214.5%22%20height%3D%2214.5%22%20fill%3D%22white%22%20stroke%3D%22%2336352F%22%20stroke-width%3D%221.5%22%2F%3E%0A%3C%2Fsvg%3E");
+}
+	
+</style><style>@import url('https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/katex-swap.min.css')</style></head><body><article id="4299ddaf-77a1-8025-9c7b-d26ef04c4c81" class="page sans"><header><h1 class="page-title" dir="auto">차세대 입력 패러다임 전환을 위한 보이스필드 기반 워크스페이스 시스템 설계 및 구현 </h1><p class="page-description" dir="auto"></p></header><div class="page-body"><hr id="4299ddaf-77a1-80a6-b4b1-f679a371235d" dir="auto"/><h1 id="4299ddaf-77a1-8004-83a0-c0e2d9ee700e" class="" dir="auto">목차</h1><h2 id="4299ddaf-77a1-8000-b0d6-cf00c8dcf8bf" class="" dir="auto">ㅣ. 서론</h2><p id="4299ddaf-77a1-8039-a4e0-f67f73a41521" class="" dir="auto">        1.1 연구 배경: AI시대 소프트웨어 진화에 따른 입력 패러다임의 변화</p><p id="4299ddaf-77a1-8084-88c7-cd2af4cdab7e" class="" dir="auto">        1.2 연구 목적및 필요성 </p><h2 id="4299ddaf-77a1-8087-ad05-c762e0c85126" class="" dir="auto">Ⅱ. 입력 장치의 비교 분석 및 보이스필드 환경의 효용성</h2><p id="4299ddaf-77a1-8048-a91f-f694b164a068" class="" dir="auto">        2.1 차세대 입력장치 (제스처,누름버튼,시선추적,BCI,음성 등)별 장단점 비교</p><p id="4299ddaf-77a1-80f1-a257-fcc7adc5a932" class="" dir="auto">        2.2 AI 워크스페이스 환경에서 음성 인터페이스의 적합성 및 한계분석</p><h2 id="4299ddaf-77a1-807b-8104-c02a15168b9f" class="" dir="auto">Ⅲ . 보이스 필드 기반 인터렉션 시스템 설계 및 구현</h2><p id="4299ddaf-77a1-80d0-b4a6-ef7d8023c77a" class="" dir="auto">        3.1 전체 시스템 아키텍처 설계<div class="indented"><p id="4299ddaf-77a1-8014-915b-d0f832d8f787" class="" dir="auto">3.2 하드웨어 및 소프트웨어 스택 선정 근거 </p><p id="4299ddaf-77a1-80f0-bbb2-ed3356be7a7b" class="" dir="auto">3.3 핵심기술 설계 (모터 드라이브 설계,버튼 인식 구현)</p></div></p><h2 id="4299ddaf-77a1-806b-a998-edce0060bfad" class="" dir="auto">Ⅳ . 프로토타입 제작및 트러블슈팅, 정량적 성능평가</h2><p id="4299ddaf-77a1-8094-9d48-e00eae2200af" class="" dir="auto">        4.1 실제 구현 과정에서의 주요 문제점과 해결방안<div class="indented"><p id="4299ddaf-77a1-80e9-8e59-d37a7502f2df" class="" dir="auto">4.2 기존입력방식 대비 성능비교 지표및 실험 결과분석</p></div></p><h2 id="4299ddaf-77a1-802b-85ea-dbe5d5bff788" class="" dir="auto">Ⅴ.  결론 및 향후 과제</h2><p id="4299ddaf-77a1-80d0-be48-d1db4c06e4e4" class="" dir="auto">        5.1 연구 결과 요약 및 학술적·실무적 <div class="indented"><p id="4299ddaf-77a1-8007-b775-c7bc80d1ae95" class="" dir="auto">5.2 현재 시스템의 한계점및 구조적,소프트웨어적 확장 제언</p></div></p><hr id="4299ddaf-77a1-8052-80c2-c07c0b4f7258" dir="auto"/><h1 id="4299ddaf-77a1-804f-8819-e388b52f0bd8" class="" dir="auto">초록</h1><p id="4299ddaf-77a1-807c-86bb-db339dea0083" class="" dir="auto">
+</p><p id="4299ddaf-77a1-8016-8bdd-d1c87174d146" class="" dir="auto">최근 OPEN AI사 등을 필두로한 거대언어모델(Large Langage Model) 기반 멀티모달(Multi Modal)AI 시장이 급격히 성장함에따라 사용자 시장도 가빠르게 성장하고있다. AI에 대한 활용범위가 기존의 특정 개발자 계층 혹은 특정직군을 넘어 일반사용자와 다양한 직군으로 확산됨에 따라 AI워크플로우에 최적화된 전용 컨트롤러 혹은 제어장치의 필요성이 커지고 있다. 이에 본 논문에서는 차세대 입력장치의 적합한 구조와 효율적인 제어 방식을 연구하고 베어메탈(Bare-Metal) 기반의 회로설계와 아두이노 레오나르도(Arduino reonardo) 보드를 통한 프로토타입 결과물 구현과 향후 개선해야할 ui/ux과제를 서술하고있다. 최종적으로는 정량적인 실험평가와 분석 자료를 통해 학술적·실무적 의의를 검증하고 있다. 이로인해 일반적인 바이브코딩을 활용하는 개발자를 필두로 다양한 업무환경에서 보이스필드(Voice Field)방식의 효율성과 기존 타이핑 방식의 안정성을 두루 결합한 하이브리드 인터페이스를 설계함으로서 향후 필수적인 입력장치의 변화 방향을 고찰하고자 한다.</p><hr id="4299ddaf-77a1-8062-b0ac-c10e93d7a612" dir="auto"/><p id="4299ddaf-77a1-8068-b687-cfcb79f9d590" class="" dir="auto"><div class="indented"><h1 id="4299ddaf-77a1-8016-9633-c9c354512acd" class="" dir="auto">                                   제 1 장 서론</h1></div></p><p id="4299ddaf-77a1-8070-9b9b-ef35f1802273" class="" dir="auto">
+</p><h2 id="4299ddaf-77a1-8058-9d00-c9d215224290" class="" dir="auto">1.1 연구 배경: Ai시대 소프트웨어 진화에 따른 입력 패러다임의 변화</h2><p id="4299ddaf-77a1-8064-921f-d2688faa7c93" class="" dir="auto">
+</p><p id="4299ddaf-77a1-80ac-89d7-daf477b74a06" class="" dir="auto">최근 OPEN AI 사 등을 필두로 거대언어모델(LLM)을 비롯한 멀티모달(Multi-Modal) 생성형 인공지능(AI) 기술이 비약적으로 발전하면서,과거 컴퓨팅 환경과 소프트웨어 개발이 인간이 기계의 문법 (프로그래밍 언어, 단축키, 정형화된 UI) 를 학습해 순차적으로 명령을 입력하는 방식이었다면, 현재는 사용자의 자연어 기반의 지시를 받아 자연어의 의도를 분석해 AI 에이전트가 분석하고 실행하여 빠르게 개발하는 전반에 급격한 패러다임 전환이 일어나고 있다. 이에 따라 이른바 바이브 코딩(Vibe Coding)&#x27; 등 AI 중심 워크스페이스 환경으로 개발 환경 빠르게 재편되고 있다. 특히 이 변화는 전문 소프트웨어 개발자 계층 등 평소 컴퓨터 기술 활용률이 높은 계층 뿐 만 아니라 계획자, 연구자 나아가 프로그래밍 경험이 적은 입문자까지 폭넓은 사용자를 만드는 새로운 중간 다리 역할을 수행하여 폭발적인 사용자 증가 현상을 형성하게 된 것이다. 그러나 소프트웨어와 AI의 처리 역량이 지능화·고도화되는 속도에 비해, 인간이 컴퓨터에 의도를 전달하는 물리적 입력 인터페이스는 여전히 19세기에 고안된 타자기 기반의 QWERTY 키보드와 마우스 패러다임에 머물러 있다.AI의 연산 속도와 사고 확장 폭은 기하급수적으로 발전한 반면 입력 수단은 손가락의 물리적 타건 속도에 의해 의존함으로서 인간과 Ai사이의 정보 전달 대역폭(Bandwidth)에 심각한 병목 현상이 생긴 것이다. 문자를 일일이 타이핑하여 입력하는 기존 방식은 정밀한 텍스트 편집에는 안정적이나, 자연어 맥락을 빠르고 직관적으로 전달해야 하는 AI 협업 환경에서는 사용자의 사고 흐름을 단절시키고 작업 전환 비용(Context Switching Cost)을 유발하는 병목 요소로 명확한 한계를 나타내게 된다. 사용자는 다음과 같은 작업을 반복하게 되는데.</p><aside class="block-color-gray_background callout" data-notion-callout="" data-notion-callout-icon="💡" data-notion-callout-background="gray_background" style="white-space:pre-wrap;display:flex" id="42c9ddaf-77a1-80f4-9a47-f98558668b15" dir="ltr"><div style="font-size:1.5em"><span class="icon" data-emoji="💡"></span></div><div style="width:100%"><p id="42c9ddaf-77a1-801c-8cc3-ef513b91d9d3" class="" dir="auto">자연어 지시→ AI 결과물 검토 →수정 피드백 입력</p></div></aside><p id="4299ddaf-77a1-80f0-b8f0-c5481b11f946" class="" dir="auto">이 반복적인 AI 업무 활용과정은 작업 전환 비용(context switching cost)를 증가시키고 이는 곧 키보드 인터페이스의 물리적인 구속을 의미하며 사용자가 키보드를 사용하기위해 책상위 키보드를 가까이 끌어안은채 상체를 고정한채로 경직된 자세를 반복적으로 유지하도록한다. 이는 신체적 부담을 증가시키며 , AI 시대가 등장하게된 자유롭고 직관적인 워크스페이스라는 본질을 저해하는 구조적 요인으로 작용한다.</p><hr id="42c9ddaf-77a1-8036-8a85-d68a526ffd62" dir="auto"/><h2 id="42c9ddaf-77a1-8043-a9ab-ee53fd2f4adf" class="" dir="auto">1.2: 연구 목적및 필요성 </h2><p id="42d9ddaf-77a1-8030-8bb2-ccaea19d5ab7" class="" dir="auto">
+</p><p id="42d9ddaf-77a1-80ea-8f9b-fed6063740af" class="" dir="auto">앞서 제시된 키보드 인터페이스 중심의 신체*공간적 구속을 문제를 극복하기 위해, 인간의 가장 보편적인 의사소통 수단인 음성을 기반으로 한 음성인식(STT) 및 자연어 처리 인터페이스가 유력한 차세대 방안으로 떠오르고있다. 음성입력은 물리적인 구속을 해방시키고 자유로운 자세를 유지할수있다는 장점이 있으며 가장 큰 장점으로는 머리속에 구상한 복합적이고 긴 맥락을 타이핑 대비 월등히 빠른속도로 AI에이전트 에게 전달 할수있다는 장점을 가진다. 그러나 음성인식(STT)시스템만으로는 구조적 한계가 존재하는데 상시 대기 (Always-on) 방식의 음성시스템은 주변 소음이나 타인과 의 대화에서 의도치 않은 오입력을 방생시키며 반대로 소프트웨어 gui를 이용하거나 키보드 클릭을 이용하여 마이크를 제어하는 방식은 기존 타이핑 방식의 손의 구속과 같은 동일한 문제점을 불러온다. 또한 사용자의 입력이 시스템에 정확히 입력되어있는지 확인할수있는 물리적,촉각적 피드백의 부재로 고도의 장시간동안 고도의 집중력이 요구되는 개발 및 업무환경에 적합하지 않다. 따라서 AI에이전트의 입력효과를 비약적으로 향상시키는 음성 인식(STT)시스템을 사용하되 물리적인 피드백과 효과를 나타낼수있는 햅틱피드백의 요소가 첨가된 물리적인 인터페이스가 결합된 하이브리드 차세대 인터페이스의 설계가 필수적으로 요구된다. 이에 본연구는 AI 협업 및 차세대 업무 컨트롤러 패러다임을 제시하기 위해 현재 시장에서 AI에 관한 연구가 가장 활발하게 사용되고있는 바이브 프로그래밍을 타겟으로 선정하여 이에 최적화된 구체적인 연구 목표를 설정하였다. 첫째, 제스처, 누름, 시선 추적, 뇌_컴퓨터 상호간 인터페이스(BCI), 음성 등 다양한 차세대 입력방식의 후보군을 살펴보며 각 기술적 특성과 적합도를 비교 분석하여 구조의 타당성을 도출한다. 둘째, 운영체제(Opearating System)수준의 지연이나 불필요한 자원소모를 최소화 하고 정밀하고 즉각적인 피드백을 위해 베어메탈 기반의 회로 설계와 USB HID 네이티브 통신을 지원하는arduino micro pro, arduino reonadro 등의 MCU Board 를 결합한 프로토타입 입력 시스템을 직접 설계 구련한다. 이후 실제 프로토타입에서 발생한 하드웨어 노이즈. 버튼 채터링. 통신지연. 보드 인식 불가. 모터 드라이버 작동. 등의 트러블슈팅 사례와 해결 방안을 채계적으로 규명하고 기존의 키보드중심 입력방식과 정령적으로 비교실험한 최종적 결과를 통해 본 시스템의 실제 효율성과 학술.실무적 의의를 검증하고자 한다.</p><hr id="43d9ddaf-77a1-80ba-a1ff-f3cd26296e28" dir="auto"/><p id="43d9ddaf-77a1-8065-8bcf-f534c4c945b7" class="" dir="auto">
+</p><h1 id="42c9ddaf-77a1-8092-8c42-c17a5ebae243" class="" dir="auto">                                          제 2장 </h1><h1 id="42c9ddaf-77a1-80b9-b8a9-f5e569d9263e" class="" dir="auto">    입력 장치의 비교 분석 및 보이스필드 환경의 효용성</h1><p id="42c9ddaf-77a1-8054-a7fd-dbb1572d9b64" class="" dir="auto">
+</p><h2 id="42c9ddaf-77a1-80c6-a882-c03e6305b19e" class="" dir="auto">2.1 차세대 입력장치 (제스처,누름버튼,시선추적,BCI,음성 등)별 장단점 비교</h2><p id="43d9ddaf-77a1-801b-84c3-e2cd3a5d4678" class="" dir="auto">
+</p><p id="43d9ddaf-77a1-80a9-941e-df5a0141a905" class="" dir="auto">생성형 AI및 다양한 Ai업무환경이 늘어남에 따라 차세대 입력장치의 양상또한 변화했다 .  AI가 발전하기 이전 컴퓨터를 활용한 작업이 비교적 직관적이고 입력률이 적음에 따라 시작된 물리적 접촉 기반 입력(Physical Tactile)장치인 키보드, 마우스 , 물리 누름 버튼, 매크로 패드 등이 발달했다. 이에 따른 핵심 장점으로는 직관적이고 확실한 물리적 피드백과 낮은 응답지연, 높은 정확도이다. 하지만 두 손을 둘다 사용해야하는 문제점과 그로인한 반강제적인 좌식자세. 그리고 AI시대의 길고 복합적인 맥락의 자연어 입력시 입력자의 생각의 속도를 타이핑이 따라가지 못해 발생하는 지연 및 병목 현상이 나타난다.  </p><figure id="43d9ddaf-77a1-80d6-b963-eaca0f452eec" class="image" data-notion-image="image.png" dir="ltr"><a href="image.png"><img style="width:453.99737548828125px" src="image.png"/></a></figure><p id="42c9ddaf-77a1-80fb-b42b-ead2321f15b6" class="" dir="auto"> 이에 따라 자세와 공간의 제약을 해결하기 위한 대안으로 비접촉 동작(Kinematic) 및 시선 기반 입력(Optical) 방식이 대두되었다. 제스처 인식이나 시선 추적 등 장치에 직접 손을 대지 않고 허공에서의 움직임이나 시선을 통해 시스템을 제어하는 방법이다. 그러나 이러한 방식은 주변 조명이나 장애물 등 외부 환경에 높은 민감도를 보이며, 시선 추적의 경우 단순 응시를 명령으로 오인식하는 &#x27;미다스 터치(Midas Touch)&#x27; 문제가 발생한다. 특히 비접촉 제스처 기반 입력 방식은 장시간 사용 시 팔을 지지할 수 없어 근육 피로를 유발하는 &#x27;고릴라 암 증후군(Gorilla Arm Syndrome)&#x27;이라는 치명적인 부작용을 동반한다.</p><figure id="43d9ddaf-77a1-806a-8fdd-c233f4c0961d" class="image" data-notion-image="image%201.png" dir="ltr"><a href="image%201.png"><img style="width:577.9947509765625px" src="image%201.png"/></a></figure><p id="4299ddaf-77a1-8012-a344-f17c0308eea8" class="" dir="auto">
+</p><p id="4299ddaf-77a1-8069-8640-dae0b98e24e2" class="" dir="auto">마지막으로 생체·자연어 신호 기반 입력(Bio / Natural Signal) 방식으로는 뇌-컴퓨터 인터페이스(BCI)와 음성 인터페이스(Voice / STT)가 대표적이다. BCI는 신체 동작 없이 의도를 전달하는 궁극적인 핸즈프리 수단이나, 높은 신호 잡음과 침습성, 장비 착용의 부담 등으로 인해 현재 상용 워크스페이스 환경에 적용하기에는 시기상조이다. 반면 음성 인터페이스는 별도의 복잡한 장비 착용 없이 신체적 구속을 최소화하면서도, 인간의 사고 흐름인 자연어를 가장 높은 정보 전달 대역폭으로 AI 에이전트에 직접 전달할 수 있다. 따라서 현재 기술 수준에서 자세의 자유도와 AI 프롬프트 입력 효율을 동시에 충족하는 가장 적합한 대안은 음성 인터페이스라 할 수 있다.</p><hr id="43d9ddaf-77a1-8045-a661-db77053c00ec" dir="auto"/><h2 id="43d9ddaf-77a1-807e-83d2-f8fc8bff67ed" class="" dir="auto"> 2.2 AI 워크스페이스 환경에서 음성 인터페이스의 적합성 및 한계분석</h2><p id="43d9ddaf-77a1-80f3-90cc-d15ee35ce8a4" class="" dir="auto">
+</p><p id="43d9ddaf-77a1-80da-9067-f06d14bb5779" class="" dir="auto">&#x27;바이브 코딩(Vibe Coding)&#x27;으로 대표되는 AI 협업 환경에서는 정확한 문법의 타이핑보다 복합적인 맥락과 설계 의도를 얼마나 빠르고 누락 없이 AI 에이전트에 전달하느냐가 핵심 생산성을 결정짓는다. 이러한 맥락에서 음성 인터페이스는 인간의 자연어 발화를 별도의 변환 과정 없이 곧바로 LLM의 프롬프트로 활용할 수 있어, 사용자의 사고 속도와 입력 속도를 동기화하는 데 가장 적합한 수단이다. 또한 화면의 코드나 결과물에서 시선을 떼지 않고 자유로운 자세를 유지한 채 수정 지시를 내릴 수 있어 작업의 몰입 흐름을 효과적으로 유지할 수 있다.</p><p id="43d9ddaf-77a1-80f6-a830-c123dfeb3bd2" class="" dir="auto">그러나 순수 음성 인터페이스만을 전문 워크스페이스에 단독으로 적용하기에는 명확한 한계가 존재한다. 첫째, 상시 대기(Always-on) 환경에서는 주변 소음이나 혼잣말까지 명령으로 오인식하며, 발화의 시작과 종료 시점을 명확히 제어하기 어렵다. 둘째, 현재 시스템이 음성을 수신 중인지 또는 명령을 처리 중인지 즉각적으로 인지할 수 있는 물리적 피드백이 결여되어 있다. 셋째, 특정 변수명의 오타 수정이나 미세한 커서 이동과 같은 정밀 작업에서는 여전히 물리적 입력이 훨씬 효율적이다. 따라서 AI 시대의 워크스페이스에서는 음성이 가진 높은 전달 효율성에 물리 버튼의 명확한 상태 제어와 모터 드라이버 기반 햅틱 피드백을 결합한 하이브리드 보이스필드(Hybrid Voice-Field) 시스템의 구축이 필수적이다.</p><hr id="43d9ddaf-77a1-808b-a89c-fd932617d177" dir="auto"/><h1 id="43d9ddaf-77a1-80ee-8389-e31cb78a6b8f" class="" dir="auto">                                          제3장</h1><h2 id="43d9ddaf-77a1-80ad-a74e-d1a0198e5841" class="" dir="auto">                    보이스 필드 기반 인터렉션 시스템 설계 및 구현</h2><p id="43d9ddaf-77a1-8072-ae98-ef7a35c1b23e" class="" dir="auto">
+</p><p id="43d9ddaf-77a1-8086-b2c5-c49f06195a98" class="" dir="auto">
+</p><h2 id="43d9ddaf-77a1-80e3-8c6b-f13bd33aa4a0" class="" dir="auto">                                3.1 전체 시스템 아키텍처 설계</h2><p id="43d9ddaf-77a1-80b0-a223-e45d5f7e4e22" class="" dir="auto">
+</p></div></article><span class="sans" style="font-size:14px;padding-top:2em"></span></body></html>

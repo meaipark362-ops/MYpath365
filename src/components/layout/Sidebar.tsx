@@ -46,7 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [cloudPages, setCloudPages] = useState<PageItem[]>([]);
   const [isNewDocOpen, setIsNewDocOpen] = useState<boolean>(false);
   const [newDocTitle, setNewDocTitle] = useState<string>('');
-  const [newDocParent, setNewDocParent] = useState<string>('teacher-root');
+  const [newDocParent, setNewDocParent] = useState<string>('root');
   const [isCreating, setIsCreating] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -170,7 +170,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [],
     },
     ...customNodes
-      .filter((n) => !n.parentId || n.parentId === 'teacher-root')
+      .filter((n) => n.parentId === 'teacher-root')
       .map((n) => ({
         key: `CUSTOM-${n.slug}`,
         label: n.title,
@@ -178,6 +178,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         items: [],
       })),
   ];
+
+  const topLevelCustomNodes = customNodes.filter((n) => !n.parentId || n.parentId === 'root');
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
   const [isTeacherSectionOpen, setIsTeacherSectionOpen] = useState<boolean>(false);
@@ -233,7 +235,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     setCreateError(null);
 
     const slug = `doc-${Date.now()}`;
-    const parentId = newDocParent === 'teacher-root' ? null : newDocParent;
+    const parentId = newDocParent === 'root' ? null : newDocParent;
     const nowIso = new Date().toISOString();
 
     const newPage: PageItem = {
@@ -284,7 +286,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     setNewDocTitle('');
     setIsNewDocOpen(false);
-    setIsTeacherSectionOpen(true);
+    if (parentId) {
+      setIsTeacherSectionOpen(true);
+    }
     if (parentId === 'cat-career-classes') setExpandedKeys((p) => ({ ...p, '01': true }));
     if (parentId === 'cat-career-info') setExpandedKeys((p) => ({ ...p, '02': true }));
     if (parentId === 'cat-career-activities') setExpandedKeys((p) => ({ ...p, '03': true }));
@@ -484,6 +488,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             )}
           </div>
+
+          {/* 3. 최상위 사용자 추가 문서 (학교선생님용 바깥) */}
+          {topLevelCustomNodes.map((node) => {
+            const targetHref = `/page/${node.slug}`;
+            const isActive = path === targetHref;
+            return (
+              <div key={`top-${node.slug}`} className={styles.groupBlock}>
+                <div className={`${styles.groupRow} ${isActive ? styles.groupRowActive : ''}`}>
+                  <Link
+                    to={targetHref}
+                    className={styles.groupLink}
+                    onClick={handleItemClick}
+                    title={node.title}
+                  >
+                    <span className={styles.groupLabel}>{node.title}</span>
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -565,7 +589,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   value={newDocParent}
                   onChange={(e) => setNewDocParent(e.target.value)}
                 >
-                  <option value="teacher-root">학교선생님용 (바로 아래)</option>
+                  <option value="root">최상위 메뉴 (학교선생님용 바깥)</option>
+                  <option value="teacher-root">학교선생님용 (안쪽)</option>
                   <option value="cat-career-classes">01. 진로수업 하위</option>
                   <option value="cat-career-info">02. 진로정보 하위</option>
                   <option value="cat-career-activities">03. 진로활동 하위</option>
