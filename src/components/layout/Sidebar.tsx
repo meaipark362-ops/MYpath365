@@ -117,19 +117,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
+  const [isTeacherSectionOpen, setIsTeacherSectionOpen] = useState<boolean>(false);
 
-  // Auto-expand the active group when route changes
+  const teacherGroups = groups.filter((g) => g.key !== 'HOME');
+  const isInsideTeacherSection = teacherGroups.some(
+    (g) =>
+      (g.rootSlug && path === `/page/${g.rootSlug}`) ||
+      g.items.some((item) => path === `/page/${item.slug}`)
+  );
+
+  // Auto-expand the active group (and the parent 학교선생님용 layer) when route changes
   useEffect(() => {
-    const activeGroup = groups.find(
+    const activeGroup = teacherGroups.find(
       (g) =>
         (g.rootSlug && path === `/page/${g.rootSlug}`) ||
         g.items.some((item) => path === `/page/${item.slug}`)
     );
-    if (activeGroup && activeGroup.items.length > 0) {
-      setExpandedKeys((prev) => ({
-        ...prev,
-        [activeGroup.key]: true,
-      }));
+    if (activeGroup) {
+      setIsTeacherSectionOpen(true);
+      if (activeGroup.items.length > 0) {
+        setExpandedKeys((prev) => ({
+          ...prev,
+          [activeGroup.key]: true,
+        }));
+      }
     }
   }, [path, navigationTree.length]);
 
@@ -217,71 +228,115 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        {/* Primary 7 Categories Accordion */}
+        {/* Primary Layered Navigation: 홈 / 학교선생님용 */}
         <div className={styles.sectionLabel}>탐색 메뉴</div>
         <div className={styles.groupList}>
-          {groups.map((group) => {
-            const targetHref = group.rootSlug ? `/page/${group.rootSlug}` : '/';
-            const isRootActive = path === targetHref;
-            const hasChildren = group.items.length > 0;
-            const isChildActive = group.items.some((item) => path === `/page/${item.slug}`);
-            const isExpanded = Boolean(expandedKeys[group.key]);
+          {/* 1. 홈 */}
+          <div className={styles.groupBlock}>
+            <div className={`${styles.groupRow} ${path === '/' ? styles.groupRowActive : ''}`}>
+              <Link to="/" className={styles.groupLink} onClick={handleItemClick}>
+                <span className={styles.groupLabel}>홈</span>
+              </Link>
+            </div>
+          </div>
 
-            return (
-              <div key={group.key} className={styles.groupBlock}>
-                <div
-                  className={`${styles.groupRow} ${
-                    isRootActive ? styles.groupRowActive : isChildActive ? styles.groupRowParentActive : ''
+          {/* 2. 학교선생님용 (contains all other sections) */}
+          <div className={styles.groupBlock}>
+            <div
+              className={`${styles.groupRow} ${
+                isInsideTeacherSection ? styles.groupRowParentActive : ''
+              }`}
+            >
+              <button
+                type="button"
+                className={styles.teacherToggleBtn}
+                onClick={() => setIsTeacherSectionOpen((prev) => !prev)}
+                aria-expanded={isTeacherSectionOpen}
+                aria-label={`학교선생님용 메뉴 ${isTeacherSectionOpen ? '접기' : '펼치기'}`}
+              >
+                <span className={styles.groupLabel}>학교선생님용</span>
+                <span
+                  className={`${styles.expandBtnInline} ${
+                    isTeacherSectionOpen ? styles.expandBtnOpen : ''
                   }`}
+                  aria-hidden="true"
                 >
-                  <Link
-                    to={targetHref}
-                    className={styles.groupLink}
-                    onClick={() => {
-                      if (hasChildren && !isExpanded) {
-                        setExpandedKeys((prev) => ({ ...prev, [group.key]: true }));
-                      }
-                      handleItemClick();
-                    }}
-                  >
-                    <span className={styles.groupLabel}>{group.label}</span>
-                  </Link>
+                  ›
+                </span>
+              </button>
+            </div>
 
-                  {hasChildren && (
-                    <button
-                      type="button"
-                      className={`${styles.expandBtn} ${isExpanded ? styles.expandBtnOpen : ''}`}
-                      onClick={() => toggleGroup(group.key)}
-                      aria-label={`${group.label} 하위 메뉴 ${isExpanded ? '접기' : '펼치기'}`}
-                      aria-expanded={isExpanded}
-                    >
-                      <span aria-hidden="true">›</span>
-                    </button>
-                  )}
-                </div>
+            {isTeacherSectionOpen && (
+              <div className={styles.teacherNestedList}>
+                {teacherGroups.map((group) => {
+                  const targetHref = group.rootSlug ? `/page/${group.rootSlug}` : '/';
+                  const isRootActive = path === targetHref;
+                  const hasChildren = group.items.length > 0;
+                  const isChildActive = group.items.some((item) => path === `/page/${item.slug}`);
+                  const isExpanded = Boolean(expandedKeys[group.key]);
 
-                {hasChildren && isExpanded && (
-                  <div className={styles.childrenList}>
-                    {group.items.map((node) => {
-                      const childHref = `/page/${node.slug}`;
-                      const isActive = path === childHref;
-                      return (
+                  return (
+                    <div key={group.key} className={styles.groupBlock}>
+                      <div
+                        className={`${styles.groupRow} ${styles.nestedGroupRow} ${
+                          isRootActive
+                            ? styles.groupRowActive
+                            : isChildActive
+                            ? styles.groupRowParentActive
+                            : ''
+                        }`}
+                      >
                         <Link
-                          key={node.id}
-                          to={childHref}
-                          className={`${styles.childItem} ${isActive ? styles.itemActive : ''}`}
-                          onClick={handleItemClick}
-                          title={node.title}
+                          to={targetHref}
+                          className={styles.groupLink}
+                          onClick={() => {
+                            if (hasChildren && !isExpanded) {
+                              setExpandedKeys((prev) => ({ ...prev, [group.key]: true }));
+                            }
+                            handleItemClick();
+                          }}
                         >
-                          <span className={styles.childTitle}>{formatSidebarTitle(node.title)}</span>
+                          <span className={styles.nestedGroupLabel}>{group.label}</span>
                         </Link>
-                      );
-                    })}
-                  </div>
-                )}
+
+                        {hasChildren && (
+                          <button
+                            type="button"
+                            className={`${styles.expandBtn} ${isExpanded ? styles.expandBtnOpen : ''}`}
+                            onClick={() => toggleGroup(group.key)}
+                            aria-label={`${group.label} 하위 메뉴 ${isExpanded ? '접기' : '펼치기'}`}
+                            aria-expanded={isExpanded}
+                          >
+                            <span aria-hidden="true">›</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {hasChildren && isExpanded && (
+                        <div className={styles.childrenList}>
+                          {group.items.map((node) => {
+                            const childHref = `/page/${node.slug}`;
+                            const isActive = path === childHref;
+                            return (
+                              <Link
+                                key={node.id}
+                                to={childHref}
+                                className={`${styles.childItem} ${isActive ? styles.itemActive : ''}`}
+                                onClick={handleItemClick}
+                                title={node.title}
+                              >
+                                <span className={styles.childTitle}>{formatSidebarTitle(node.title)}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            )}
+          </div>
         </div>
       </div>
 

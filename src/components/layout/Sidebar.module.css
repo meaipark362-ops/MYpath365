@@ -194,6 +194,62 @@
   color: var(--color-red-bright, #FF2919);
 }
 
+/* Top-level 학교선생님용 Accordion Container */
+.teacherToggleBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.expandBtnInline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-muted, #98989D);
+  transition: transform var(--transition-fast, 180ms), color var(--transition-fast, 180ms);
+}
+
+.teacherNestedList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 10px 12px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.nestedGroupRow .groupLink {
+  padding: 8px 10px;
+}
+
+.nestedGroupLabel {
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-secondary, #D2D2D7);
+  letter-spacing: -0.01em;
+}
+
+.nestedGroupRow:hover .nestedGroupLabel,
+.groupRowActive .nestedGroupLabel {
+  color: #FFFFFF;
+}
+
+.groupRowParentActive .nestedGroupLabel {
+  color: var(--color-red-bright, #FF2919);
+  font-weight: 600;
+}
+
 /* Collapsible Children List */
 .childrenList {
   display: flex;
